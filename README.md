@@ -2,7 +2,13 @@
 
 > **Bridging the career gap through verified skills, hands-on evidence, and supportive returnship pathways.**
 
-SkillBridge is an end-to-end platform tailored for professionals returning to tech after career breaks (caregiving, parenting, health, sabbatical). Instead of relying on traditional resume filters that penalize employment gaps, SkillBridge evaluates candidates based on **verifiable hands-on assessments**, a **Skill Freshness Passport**, and a **candidate-controlled Evidence Profile**.
+[![Live on Vercel](https://img.shields.io/badge/Vercel-Live%20Deployment-black?style=for-the-badge&logo=vercel)](https://instant-redwood-633f2n9.tmp.now)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Shreya-Dahale/skillbridge_final)
+
+- 🌐 **Live Vercel Application**: [https://instant-redwood-633f2n9.tmp.now](https://instant-redwood-633f2n9.tmp.now)
+- 🔑 **Claim to Permanent Vercel Account**: [Claim Deployment Link](https://vercel.com/claim-deployment?code=ec2a028c-5db6-4b40-8d2c-3c1b8e84739a)
+- 🚀 **1-Click Render Deploy**: [Deploy to Render Blueprint](https://render.com/deploy?repo=https://github.com/Shreya-Dahale/skillbridge_final)
+- 🗄️ **Supabase SQL Schema**: [`supabase/schema.sql`](./supabase/schema.sql)
 
 ---
 
