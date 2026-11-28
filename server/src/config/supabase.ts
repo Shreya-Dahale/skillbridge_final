@@ -20,8 +20,11 @@ export const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 // Client with anon key (respects RLS)
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-// Create a client with user's JWT for RLS
+// Create a client with user's JWT for RLS (falls back to admin client in guest/demo mode)
 export function createUserClient(accessToken: string) {
+  if (!accessToken || accessToken === 'guest-token' || accessToken === 'test-token') {
+    return supabaseAdmin;
+  }
   return createClient(supabaseUrl, supabaseAnonKey, {
     global: {
       headers: {

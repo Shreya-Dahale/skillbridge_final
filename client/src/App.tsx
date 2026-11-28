@@ -23,6 +23,10 @@ import Mentors from './pages/Mentors';
 import GapDocumentation from './pages/GapDocumentation';
 import OnboardingPlanner from './pages/OnboardingPlanner';
 import EvidencePdfReport from './pages/EvidencePdfReport';
+import PostJob from './pages/PostJob';
+import EmployerProjects from './pages/EmployerProjects';
+import CandidateProjects from './pages/CandidateProjects';
+import JobsManage from './pages/JobsManage';
 
 const RoleDashboardRedirect: React.FC = () => {
   const { role } = useAuth();
@@ -72,6 +76,7 @@ export const App: React.FC = () => {
               <Route path="/candidate/gap-docs" element={<GapDocumentation />} />
               <Route path="/candidate/onboarding-planner" element={<OnboardingPlanner />} />
               <Route path="/candidate/inbox" element={<CandidateInbox />} />
+              <Route path="/candidate/projects" element={<CandidateProjects />} />
             </Route>
 
             {/* Employer Routes */}
@@ -82,6 +87,11 @@ export const App: React.FC = () => {
               <Route path="/employer/shortlist" element={<EmployerShortlist />} />
               <Route path="/employer/candidates/:candidateId/evidence" element={<EmployerCandidateView />} />
               <Route path="/employer/programs" element={<Programs />} />
+              <Route path="/employer/jobs/new" element={<PostJob />} />
+              <Route path="/employer/jobs" element={<JobsManage />} />
+              <Route path="/employer/projects" element={<EmployerProjects />} />
+              <Route path="/employer/applications" element={<Navigate to="/employer/candidates/search" replace />} />
+              <Route path="/employer/candidates" element={<Navigate to="/employer/candidates/search" replace />} />
             </Route>
           </Route>
 

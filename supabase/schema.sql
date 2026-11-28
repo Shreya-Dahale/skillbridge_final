@@ -474,3 +474,28 @@ insert into public.skills (name, category) values
   ('Tableau', 'tool'),
   ('Photoshop', 'tool')
 on conflict (name) do nothing;
+
+-- Employer Projects & Candidate Project Applications
+create table if not exists public.employer_projects (
+  id uuid primary key default gen_random_uuid(),
+  employer_id uuid not null references public.profiles(id) on delete cascade,
+  title text not null,
+  description text,
+  required_skills text[] default '{}',
+  duration_weeks integer,
+  eligibility text,
+  max_candidates integer,
+  is_active boolean default true,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+
+create table if not exists public.project_applications (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid references public.employer_projects(id) on delete cascade,
+  candidate_id uuid references public.profiles(id) on delete cascade,
+  interest_statement text,
+  status text default 'pending',
+  created_at timestamptz default now(),
+  unique(project_id, candidate_id)
+);

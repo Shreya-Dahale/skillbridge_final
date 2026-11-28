@@ -113,6 +113,27 @@ export const Navbar: React.FC = () => {
             Shortlist
           </Link>
           <Link
+            to="/employer/jobs/new"
+            className={navLinkClass(location.pathname === '/employer/jobs/new')}
+          >
+            <PlusCircle className="w-4 h-4 text-primary-600" />
+            Post Job
+          </Link>
+          <Link
+            to="/employer/jobs"
+            className={navLinkClass(location.pathname === '/employer/jobs')}
+          >
+            <Briefcase className="w-4 h-4" />
+            My Jobs
+          </Link>
+          <Link
+            to="/employer/projects"
+            className={navLinkClass(location.pathname === '/employer/projects')}
+          >
+            <FileCheck2 className="w-4 h-4 text-teal-600" />
+            Projects
+          </Link>
+          <Link
             to="/employer/programs"
             className={navLinkClass(location.pathname === '/employer/programs')}
           >
@@ -194,6 +215,13 @@ export const Navbar: React.FC = () => {
         >
           <Bell className="w-4 h-4 text-rose-600" />
           Inbox
+        </Link>
+        <Link
+          to="/candidate/projects"
+          className={navLinkClass(location.pathname === '/candidate/projects')}
+        >
+          <FileCheck2 className="w-4 h-4 text-teal-600" />
+          Projects
         </Link>
         <Link
           to="/candidate/profile"

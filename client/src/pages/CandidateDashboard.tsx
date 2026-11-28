@@ -334,7 +334,7 @@ const CandidateDashboard: React.FC = () => {
         extractedData?: any;
         passport?: FreshnessPassport;
         suggestedTechnologies?: TechSuggestion[];
-      }>('/candidates/resume/extract', formData);
+      }>('/candidates/resume/extract', formData, { timeoutMs: 60000, skipCache: true });
 
       if (res.extractedData) {
         setExtractedResume(res.extractedData);

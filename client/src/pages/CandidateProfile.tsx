@@ -374,7 +374,10 @@ export const CandidateProfile: React.FC = () => {
 
     setUploadingResume(true);
     try {
-      const res = await api.post<{ resume_url: string }>('/candidates/resume/upload', formData);
+      const res = await api.post<{ resume_url: string }>('/candidates/resume/upload', formData, {
+        timeoutMs: 60000,
+        skipCache: true,
+      });
       if (res.resume_url) {
         setResumeUrl(res.resume_url);
         toast.success('Resume uploaded to Supabase Storage!');
@@ -406,7 +409,8 @@ export const CandidateProfile: React.FC = () => {
     try {
       const res = await api.post<{ extractedData: ExtractedResumeData; resume_url?: string }>(
         '/candidates/resume/extract',
-        {}
+        {},
+        { timeoutMs: 60000, skipCache: true }
       );
 
       if (res.extractedData) {
@@ -426,7 +430,10 @@ export const CandidateProfile: React.FC = () => {
     if (!extractedData) return;
     setApplyingData(true);
     try {
-      await api.post('/candidates/resume/save-extracted', extractedData);
+      await api.post('/candidates/resume/save-extracted', extractedData, {
+        timeoutMs: 30000,
+        skipCache: true,
+      });
       toast.success('Extracted resume data successfully applied to your profile!');
       setShowReviewModal(false);
       await fetchProfile();

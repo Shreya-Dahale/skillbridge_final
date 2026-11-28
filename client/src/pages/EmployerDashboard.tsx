@@ -449,7 +449,7 @@ const EmployerDashboard: React.FC = () => {
 
                     <button
                       type="button"
-                      onClick={() => navigate(`/employer/jobs/${job.id}`)}
+                      onClick={() => navigate('/employer/jobs')}
                       className="btn-secondary shrink-0 px-3.5 py-1.5 text-xs"
                     >
                       View Details
