@@ -52,6 +52,15 @@ export interface ExtractedResumeData {
   }>;
 }
 
+export interface TechnologySuggestion {
+  technology: string;
+  category: 'cloud' | 'framework' | 'database' | 'devops' | 'ai';
+  matchReason: string;
+  sourceProjectOrSkill: string;
+  learningPathUrl?: string;
+  assessmentTopic?: 'Java' | 'SQL' | 'REST';
+}
+
 export interface ExtractedJobData {
   title: string;
   description: string;
@@ -384,5 +393,103 @@ Respond ONLY with the JSON object.
     console.error('[Gemini Service] Error during Gemini job analysis:', err);
     console.info('[Gemini Service] Falling back to heuristic job extraction.');
     return fallbackData;
+  }
+}
+
+/**
+ * Generates modern technology suggestions based on extracted projects and past skills.
+ * Bridges legacy experience to in-demand technologies.
+ */
+export async function generateTechSuggestionsFromProjects(
+  skills: Array<{ name: string; proficiency_level?: string }>,
+  projects: Array<{ title: string; description: string; technologies: string[] }>
+): Promise<TechnologySuggestion[]> {
+  const apiKey = process.env.GEMINI_API_KEY;
+  const allPastTech = Array.from(
+    new Set([
+      ...skills.map((s) => s.name.toLowerCase()),
+      ...projects.flatMap((p) => p.technologies.map((t) => t.toLowerCase())),
+    ])
+  );
+
+  const fallbackSuggestions: TechnologySuggestion[] = [
+    {
+      technology: 'Java 21 & Spring Boot 3.3 (Virtual Threads)',
+      category: 'framework',
+      matchReason: 'Modernizes multi-threaded backend services with Project Loom lightweight concurrency and GraalVM native images.',
+      sourceProjectOrSkill: projects.find((p) => p.technologies.some((t) => /java|spring/i.test(t)))?.title || 'Core Java Background',
+      assessmentTopic: 'Java',
+    },
+    {
+      technology: 'PostgreSQL & Supabase Realtime (pgvector)',
+      category: 'database',
+      matchReason: 'Evolution of relational SQL into cloud-native vector search and row-level security primitives.',
+      sourceProjectOrSkill: projects.find((p) => p.technologies.some((t) => /sql|postgres|mysql|oracle/i.test(t)))?.title || 'Relational Database Architecture',
+      assessmentTopic: 'SQL',
+    },
+    {
+      technology: 'TypeScript, Next.js 15 & Fastify',
+      category: 'framework',
+      matchReason: 'Direct modern progression from REST endpoints to type-safe server components and ultra-low latency microservices.',
+      sourceProjectOrSkill: projects.find((p) => p.technologies.some((t) => /rest|api|javascript|node/i.test(t)))?.title || 'API Integration Service',
+      assessmentTopic: 'REST',
+    },
+    {
+      technology: 'Docker, Kubernetes & Vercel Serverless',
+      category: 'devops',
+      matchReason: 'Replaces legacy on-prem VM deployment pipelines with declarative containerized serverless runtimes.',
+      sourceProjectOrSkill: projects[0]?.title || 'System Deployment Experience',
+    },
+    {
+      technology: 'Gemini Generative AI & LangChain / AI SDK',
+      category: 'ai',
+      matchReason: 'Empowers existing backend APIs with real-time AI structured output extraction and retrieval-augmented generation.',
+      sourceProjectOrSkill: projects[0]?.title || 'Enterprise Engineering Skills',
+    },
+  ];
+
+  if (!apiKey || apiKey.trim() === '' || apiKey.includes('your_gemini')) {
+    return fallbackSuggestions;
+  }
+
+  try {
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({
+      model: 'gemini-1.5-flash',
+      generationConfig: {
+        responseMimeType: 'application/json',
+      },
+    });
+
+    const prompt = `
+You are a senior tech lead at SkillBridge helping career returners upgrade their skillsets.
+Analyze these candidate's past projects and skills:
+
+Skills: ${JSON.stringify(skills)}
+Projects: ${JSON.stringify(projects)}
+
+Generate 4-6 modern, high-demand technology recommendations that naturally build on their past projects and skills.
+Return ONLY a JSON array with this schema:
+[
+  {
+    "technology": "e.g. Next.js 15 & TypeScript / Supabase pgvector / Java 21 Virtual Threads",
+    "category": "framework" | "database" | "cloud" | "devops" | "ai",
+    "matchReason": "Clear 1-sentence explanation of why this technology bridges directly from their past work",
+    "sourceProjectOrSkill": "Exact title of the past project or skill that informed this recommendation",
+    "assessmentTopic": "Java" | "SQL" | "REST" // Optional matching SkillBridge assessment
+  }
+]
+`;
+
+    const result = await model.generateContent(prompt);
+    const text = cleanJsonResponse(result.response.text());
+    const parsed = JSON.parse(text) as TechnologySuggestion[];
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed;
+    }
+    return fallbackSuggestions;
+  } catch (err) {
+    console.warn('[Gemini Service] Could not generate dynamic tech suggestions, using curated bridges:', err);
+    return fallbackSuggestions;
   }
 }

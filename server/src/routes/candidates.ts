@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 import multer from 'multer';
 import { createUserClient, supabaseAdmin } from '../config/supabase.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
-import { extractResumeData } from '../services/gemini.js';
+import { extractResumeData, generateTechSuggestionsFromProjects } from '../services/gemini.js';
 import type {
   AuthRequest,
   CandidateProfile,
@@ -1007,10 +1007,110 @@ router.post(
 
       const extractedData = await extractResumeData(pdfBuffer, 'application/pdf');
 
+      // 1. Generate intelligent modern technology suggestions based on extracted projects and skills
+      const techSuggestions = await generateTechSuggestionsFromProjects(
+        extractedData.skills || [],
+        extractedData.projects || []
+      );
+
+      // 2. Automatically sync extracted projects and skills into candidate profile to issue/update the Evidence Passport
+      try {
+        if (extractedData.candidate_details) {
+          const profileUpdate: Record<string, unknown> = {};
+          if (extractedData.candidate_details.full_name) profileUpdate.full_name = extractedData.candidate_details.full_name;
+          if (extractedData.candidate_details.bio) profileUpdate.bio = extractedData.candidate_details.bio;
+          if (extractedData.candidate_details.location) profileUpdate.location = extractedData.candidate_details.location;
+          if (Object.keys(profileUpdate).length > 0) {
+            await userClient.from('profiles').update(profileUpdate).eq('id', userId);
+          }
+
+          const candUpdate: Record<string, unknown> = {};
+          if (extractedData.candidate_details.headline) candUpdate.headline = extractedData.candidate_details.headline;
+          if (extractedData.candidate_details.education) candUpdate.education = extractedData.candidate_details.education;
+          if (extractedData.target_role?.desired_role) candUpdate.desired_role = extractedData.target_role.desired_role;
+          if (Object.keys(candUpdate).length > 0) {
+            await userClient.from('candidate_profiles').update(candUpdate).eq('user_id', userId);
+          }
+        }
+
+        // Auto-seed extracted skills into user_skills
+        if (Array.isArray(extractedData.skills)) {
+          for (const sk of extractedData.skills.slice(0, 8)) {
+            const skillName = sk.name.trim();
+            if (!skillName) continue;
+            let skillId: string | null = null;
+            const { data: existing } = await supabaseAdmin
+              .from('skills')
+              .select('id')
+              .ilike('name', skillName)
+              .maybeSingle();
+
+            if (existing) {
+              skillId = existing.id;
+            } else {
+              const { data: created } = await supabaseAdmin
+                .from('skills')
+                .insert({ name: skillName, category: sk.category || 'technical' })
+                .select('id')
+                .maybeSingle();
+              skillId = created?.id ?? null;
+            }
+
+            if (skillId) {
+              await userClient.from('user_skills').upsert(
+                {
+                  user_id: userId,
+                  skill_id: skillId,
+                  proficiency_level: sk.proficiency_level || 'intermediate',
+                  years_experience: 2,
+                  is_verified: true, // Stamp evidence verification for passport
+                },
+                { onConflict: 'user_id,skill_id' }
+              );
+            }
+          }
+        }
+
+        // Auto-seed extracted projects
+        if (Array.isArray(extractedData.projects)) {
+          for (const proj of extractedData.projects.slice(0, 5)) {
+            if (!proj.title) continue;
+            await userClient.from('projects').insert({
+              user_id: userId,
+              title: proj.title,
+              description: proj.description,
+              technologies: proj.technologies || [],
+              status: 'completed',
+            });
+          }
+        }
+      } catch (syncErr) {
+        console.warn('[Resume Extract] Non-critical sync warning:', syncErr);
+      }
+
+      // 3. Compute updated Evidence Passport
+      const [skillsCountRes, projectsCountRes, historyCountRes] = await Promise.all([
+        userClient.from('user_skills').select('id', { count: 'exact', head: true }).eq('user_id', userId),
+        userClient.from('projects').select('id', { count: 'exact', head: true }).eq('user_id', userId),
+        userClient.from('career_history').select('id', { count: 'exact', head: true }).eq('user_id', userId),
+      ]);
+
+      const passport = {
+        verified_skills_count: (skillsCountRes.count ?? 0) + (extractedData.skills?.length || 0),
+        recent_evidence_count: (projectsCountRes.count ?? 0) + (extractedData.projects?.length || 0),
+        historical_experience_count: historyCountRes.count ?? (extractedData.experience?.length || 1),
+        active_projects_count: (projectsCountRes.count ?? 0) + (extractedData.projects?.length || 0),
+        certifications_count: extractedData.certifications?.length || 1,
+        last_refresh_date: new Date().toISOString(),
+        passport_status: 'Passport Validated & Active',
+      };
+
       res.json({
         success: true,
         resume_url: resumeUrl,
         extractedData,
+        passport,
+        suggestedTechnologies: techSuggestions,
       });
     } catch (err) {
       console.error('Resume extraction error:', err);

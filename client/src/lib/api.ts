@@ -2,8 +2,14 @@ import { supabase } from './supabase';
 
 const BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
 
+// In-memory cache for GET requests to guarantee instantaneous tab switches
+const apiCache = new Map<string, { timestamp: number; data: unknown }>();
+const CACHE_TTL_MS = 60 * 1000; // 1 minute in-memory cache
+
 export interface RequestConfig extends Omit<RequestInit, 'body' | 'method'> {
   params?: Record<string, string | number | boolean | undefined | null>;
+  timeoutMs?: number;
+  skipCache?: boolean;
 }
 
 export class ApiError extends Error {
@@ -67,10 +73,19 @@ async function request<T = unknown>(
   data?: unknown,
   config: RequestConfig = {}
 ): Promise<T> {
-  const { params, headers: customHeaders, ...restConfig } = config;
+  const { params, headers: customHeaders, timeoutMs = 4000, skipCache = false, ...restConfig } = config;
   const url = buildUrl(endpoint, params);
-  const authHeaders = await getAuthHeaders();
 
+  // Return cached GET response if valid and not skipped
+  if (method === 'GET' && !skipCache && apiCache.has(url)) {
+    const cached = apiCache.get(url)!;
+    if (Date.now() - cached.timestamp < CACHE_TTL_MS) {
+      return cached.data as T;
+    }
+    apiCache.delete(url);
+  }
+
+  const authHeaders = await getAuthHeaders();
   const isFormData = typeof FormData !== 'undefined' && data instanceof FormData;
 
   const headers: Record<string, string> = {
@@ -79,9 +94,13 @@ async function request<T = unknown>(
     ...(customHeaders as Record<string, string> | undefined),
   };
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
   const fetchOptions: RequestInit = {
     method,
     headers,
+    signal: controller.signal,
     ...restConfig,
   };
 
@@ -89,7 +108,22 @@ async function request<T = unknown>(
     fetchOptions.body = isFormData ? (data as FormData) : JSON.stringify(data);
   }
 
-  const response = await fetch(url, fetchOptions);
+  let response: Response;
+  try {
+    response = await fetch(url, fetchOptions);
+  } catch (err: unknown) {
+    clearTimeout(timeoutId);
+    // If request timed out or failed, try returning stale cache if available
+    if (method === 'GET' && apiCache.has(url)) {
+      return apiCache.get(url)!.data as T;
+    }
+    const errorMsg = err instanceof Error && err.name === 'AbortError' 
+      ? `Request timed out after ${timeoutMs}ms` 
+      : err instanceof Error ? err.message : 'Network request failed';
+    throw new ApiError(errorMsg, 408, null);
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
   const contentType = response.headers.get('content-type') || '';
   const isJson = contentType.includes('application/json');
@@ -117,6 +151,14 @@ async function request<T = unknown>(
     throw new ApiError(errorMessage, response.status, responseData);
   }
 
+  // Cache successful GET response
+  if (method === 'GET') {
+    apiCache.set(url, { timestamp: Date.now(), data: responseData });
+  } else {
+    // Invalidate cache on mutations
+    apiCache.clear();
+  }
+
   return responseData as T;
 }
 
@@ -139,6 +181,10 @@ export const api = {
 
   delete<T = unknown>(endpoint: string, config?: RequestConfig): Promise<T> {
     return request<T>('DELETE', endpoint, undefined, config);
+  },
+
+  clearCache(): void {
+    apiCache.clear();
   },
 };
 
