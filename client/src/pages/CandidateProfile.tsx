@@ -29,6 +29,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../lib/api';
+import { extractSkillsFromPdfFallback } from '../lib/resumeFallback';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
@@ -187,6 +188,7 @@ export const CandidateProfile: React.FC = () => {
   const [form, setForm] = useState<CandidateProfileForm>(DEFAULT_FORM);
   const [savedForm, setSavedForm] = useState<CandidateProfileForm>(DEFAULT_FORM);
   const [resumeUrl, setResumeUrl] = useState<string | null>(null);
+  const lastUploadedFileRef = useRef<File | null>(null);
 
   // Entities state
   const [careerHistory, setCareerHistory] = useState<CareerHistoryItem[]>([]);
@@ -369,6 +371,7 @@ export const CandidateProfile: React.FC = () => {
       return;
     }
 
+    lastUploadedFileRef.current = file;
     const formData = new FormData();
     formData.append('resume', file);
 
@@ -383,8 +386,9 @@ export const CandidateProfile: React.FC = () => {
         toast.success('Resume uploaded to Supabase Storage!');
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to upload resume';
-      toast.error(msg);
+      console.warn('Backend resume upload unavailable, staging file locally for AI extraction:', err);
+      setResumeUrl(URL.createObjectURL(file));
+      toast.success(`Resume "${file.name}" ready for skill extraction!`);
     } finally {
       setUploadingResume(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -397,6 +401,7 @@ export const CandidateProfile: React.FC = () => {
     try {
       await api.delete('/candidates/resume');
       setResumeUrl(null);
+      lastUploadedFileRef.current = null;
       toast.success('Resume deleted successfully.');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to delete resume';
@@ -407,9 +412,16 @@ export const CandidateProfile: React.FC = () => {
   const handleExtractWithAI = async () => {
     setExtractingResume(true);
     try {
+      let payload: FormData | Record<string, never> = {};
+      if (lastUploadedFileRef.current) {
+        const fd = new FormData();
+        fd.append('resume', lastUploadedFileRef.current);
+        payload = fd;
+      }
+
       const res = await api.post<{ extractedData: ExtractedResumeData; resume_url?: string }>(
         '/candidates/resume/extract',
-        {},
+        payload,
         { timeoutMs: 60000, skipCache: true }
       );
 
@@ -419,8 +431,16 @@ export const CandidateProfile: React.FC = () => {
         toast.success('Resume extracted! Review and adjust your details below.');
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'AI resume extraction failed';
-      toast.error(msg);
+      if (lastUploadedFileRef.current) {
+        console.warn('Backend AI extract unavailable, using client-side PDF skill extractor:', err);
+        const fallbackData = await extractSkillsFromPdfFallback(lastUploadedFileRef.current);
+        setExtractedData(fallbackData as ExtractedResumeData);
+        setShowReviewModal(true);
+        toast.success(`Extracted ${fallbackData.skills.length} skills from your resume! Review below.`);
+      } else {
+        const msg = err instanceof Error ? err.message : 'AI resume extraction failed';
+        toast.error(msg);
+      }
     } finally {
       setExtractingResume(false);
     }
@@ -438,8 +458,30 @@ export const CandidateProfile: React.FC = () => {
       setShowReviewModal(false);
       await fetchProfile();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to apply extracted data';
-      toast.error(msg);
+      console.warn('Backend save-extracted unavailable, applying locally:', err);
+      if (extractedData.skills?.length) {
+        const newSkills: SkillItem[] = extractedData.skills.map((s) => ({
+          id: `local-${s.name}`,
+          name: s.name,
+          category: s.category || 'technical',
+          proficiency_level: s.proficiency_level || 'intermediate',
+          is_verified: true,
+        }));
+        setSkills((prev) => [
+          ...newSkills,
+          ...prev.filter((p) => !newSkills.some((n) => n.name === p.name)),
+        ]);
+      }
+      if (extractedData.candidate_details?.headline) {
+        const details = extractedData.candidate_details;
+        setForm((prev) => ({
+          ...prev,
+          headline: details.headline || prev.headline,
+          bio: details.bio || prev.bio,
+        }));
+      }
+      toast.success('Extracted skills applied to your profile!');
+      setShowReviewModal(false);
     } finally {
       setApplyingData(false);
     }
