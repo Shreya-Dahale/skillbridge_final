@@ -6,8 +6,6 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { Layout } from './components/Layout';
 import Landing from './pages/Landing';
-import Login from './pages/Login';
-import Register from './pages/Register';
 import CandidateDashboard from './pages/CandidateDashboard';
 import EmployerDashboard from './pages/EmployerDashboard';
 import CandidateProfile from './pages/CandidateProfile';
@@ -27,49 +25,11 @@ import OnboardingPlanner from './pages/OnboardingPlanner';
 import EvidencePdfReport from './pages/EvidencePdfReport';
 
 const RoleDashboardRedirect: React.FC = () => {
-  const { user, session, role, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <Loader2 className="w-8 h-8 text-primary-600 animate-spin" />
-      </div>
-    );
-  }
-
-  if (!user && !session) {
-    return <Navigate to="/login" replace />;
-  }
-
-  const activeRole = role || user?.role;
-  if (activeRole === 'employer') {
+  const { role } = useAuth();
+  if (role === 'employer') {
     return <Navigate to="/employer/dashboard" replace />;
   }
   return <Navigate to="/candidate/dashboard" replace />;
-};
-
-const PublicAuthRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, session, role, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <Loader2 className="w-8 h-8 text-primary-600 animate-spin" />
-      </div>
-    );
-  }
-
-  if (user || session) {
-    const activeRole = role || user?.role;
-    return (
-      <Navigate
-        to={activeRole === 'employer' ? '/employer/dashboard' : '/candidate/dashboard'}
-        replace
-      />
-    );
-  }
-
-  return <>{children}</>;
 };
 
 export const App: React.FC = () => {
@@ -89,24 +49,10 @@ export const App: React.FC = () => {
           }}
         />
         <Routes>
-          {/* Public Routes */}
+          {/* Public Landing & Direct Entry */}
           <Route path="/" element={<Landing />} />
-          <Route
-            path="/login"
-            element={
-              <PublicAuthRoute>
-                <Login />
-              </PublicAuthRoute>
-            }
-          />
-          <Route
-            path="/register"
-            element={
-              <PublicAuthRoute>
-                <Register />
-              </PublicAuthRoute>
-            }
-          />
+          <Route path="/login" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/register" element={<Navigate to="/dashboard" replace />} />
 
           {/* Role-based dashboard redirect */}
           <Route path="/dashboard" element={<RoleDashboardRedirect />} />

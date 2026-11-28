@@ -155,14 +155,15 @@ const TESTIMONIALS: TestimonialItem[] = [
 ];
 
 const Landing: React.FC = () => {
-  const { user } = useAuth();
+  const { user, switchRole } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'candidate' | 'employer'>('candidate');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const userRole = (user as Record<string, unknown> | null)?.role as string | undefined;
-  const dashboardPath =
-    userRole === 'employer' ? '/employer/dashboard' : '/candidate/dashboard';
+  const handleGoToRole = (role: 'candidate' | 'employer') => {
+    switchRole(role);
+    navigate(role === 'employer' ? '/employer/dashboard' : '/candidate/dashboard');
+  };
 
   const scrollToSection = (id: string) => {
     setMobileMenuOpen(false);
@@ -211,21 +212,20 @@ const Landing: React.FC = () => {
           </nav>
 
           <div className="hidden items-center gap-3 md:flex">
-            {user ? (
-              <Link to={dashboardPath} className="btn-primary inline-flex items-center gap-2">
-                Go to Dashboard
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            ) : (
-              <>
-                <Link to="/login" className="btn-secondary">
-                  Log In
-                </Link>
-                <Link to="/register" className="btn-primary">
-                  Get Started
-                </Link>
-              </>
-            )}
+            <button
+              type="button"
+              onClick={() => handleGoToRole('candidate')}
+              className="px-4 py-2 text-sm font-semibold text-primary-700 bg-primary-50 rounded-xl hover:bg-primary-100 transition-all"
+            >
+              Candidate View
+            </button>
+            <button
+              type="button"
+              onClick={() => handleGoToRole('employer')}
+              className="px-4 py-2 text-sm font-semibold text-white bg-primary-600 rounded-xl hover:bg-primary-700 transition-all shadow-sm"
+            >
+              Employer View
+            </button>
           </div>
 
           <button
@@ -264,32 +264,26 @@ const Landing: React.FC = () => {
                 Stories
               </button>
               <div className="mt-2 flex flex-col gap-2 border-t border-slate-100 pt-3">
-                {user ? (
-                  <Link
-                    to={dashboardPath}
-                    className="btn-primary w-full text-center"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    Go to Dashboard
-                  </Link>
-                ) : (
-                  <>
-                    <Link
-                      to="/login"
-                      className="btn-secondary w-full text-center"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      Log In
-                    </Link>
-                    <Link
-                      to="/register"
-                      className="btn-primary w-full text-center"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      Get Started
-                    </Link>
-                  </>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    handleGoToRole('candidate');
+                  }}
+                  className="w-full py-2.5 text-center text-sm font-semibold text-primary-700 bg-primary-50 rounded-xl"
+                >
+                  Candidate View
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    handleGoToRole('employer');
+                  }}
+                  className="w-full py-2.5 text-center text-sm font-semibold text-white bg-primary-600 rounded-xl shadow-sm"
+                >
+                  Employer View
+                </button>
               </div>
             </div>
           </div>
@@ -326,19 +320,19 @@ const Landing: React.FC = () => {
             <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
               <button
                 type="button"
-                onClick={() => navigate('/register?role=candidate')}
+                onClick={() => handleGoToRole('candidate')}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent-500 px-7 py-3.5 text-base font-semibold text-white shadow-lg shadow-accent-900/30 transition-all hover:bg-accent-400 focus:outline-none focus:ring-2 focus:ring-accent-300 sm:w-auto"
               >
                 <UserCheck className="h-5 w-5" />
-                Get Started as Candidate
+                Explore as Candidate
               </button>
               <button
                 type="button"
-                onClick={() => navigate('/register?role=employer')}
+                onClick={() => handleGoToRole('employer')}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-7 py-3.5 text-base font-semibold text-white backdrop-blur-sm transition-all hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/40 sm:w-auto"
               >
                 <Briefcase className="h-5 w-5" />
-                Hire Returners
+                Explore as Employer
               </button>
             </div>
 
@@ -534,19 +528,21 @@ const Landing: React.FC = () => {
               partner with SkillBridge to tap into an overlooked pool of senior talent.
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
-              <Link
-                to="/register?role=candidate"
+              <button
+                type="button"
+                onClick={() => handleGoToRole('candidate')}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-primary-700 shadow-sm transition hover:bg-primary-50 sm:w-auto"
               >
                 Start as Candidate
                 <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                to="/register?role=employer"
+              </button>
+              <button
+                type="button"
+                onClick={() => handleGoToRole('employer')}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/40 bg-white/10 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/20 sm:w-auto"
               >
-                Partner as Employer
-              </Link>
+                Explore as Employer
+              </button>
             </div>
           </div>
         </div>
@@ -561,15 +557,20 @@ const Landing: React.FC = () => {
             <span className="text-sm text-slate-500">· Empowering Career Comebacks</span>
           </div>
           <div className="flex items-center gap-6 text-sm text-slate-600">
-            <Link to="/login" className="hover:text-primary-600">
-              Sign In
-            </Link>
-            <Link to="/register?role=candidate" className="hover:text-primary-600">
-              Candidates
-            </Link>
-            <Link to="/register?role=employer" className="hover:text-primary-600">
-              Employers
-            </Link>
+            <button
+              type="button"
+              onClick={() => handleGoToRole('candidate')}
+              className="hover:text-primary-600"
+            >
+              Candidate View
+            </button>
+            <button
+              type="button"
+              onClick={() => handleGoToRole('employer')}
+              className="hover:text-primary-600"
+            >
+              Employer View
+            </button>
           </div>
         </div>
       </footer>
