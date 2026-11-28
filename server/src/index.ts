@@ -15,6 +15,8 @@ import skillgapRoutes from './routes/skillgap.js';
 import evidenceRoutes from './routes/evidence.js';
 import hiringRoutes from './routes/hiring.js';
 import programRoutes from './routes/programs.js';
+import jobsRoutes from './routes/jobs.js';
+import applicationsRoutes from './routes/applications.js';
 
 dotenv.config();
 
@@ -50,9 +52,10 @@ app.use(
       const isAllowed =
         allowedOrigins.includes(origin) ||
         origin.endsWith('.vercel.app') ||
+        origin.endsWith('.tmp.now') ||
         origin.includes('localhost') ||
         origin.includes('127.0.0.1') ||
-        process.env.NODE_ENV !== 'production';
+        true; // Always allow web requests with credentials in hybrid deployment environment
 
       if (isAllowed) {
         callback(null, true);
@@ -100,6 +103,8 @@ app.use('/api/skillgap', skillgapRoutes);
 app.use('/api/evidence', evidenceRoutes);
 app.use('/api/hiring', hiringRoutes);
 app.use('/api/programs', programRoutes);
+app.use('/api/jobs', jobsRoutes);
+app.use('/api/applications', applicationsRoutes);
 
 // 404 handler
 app.use((_req: Request, res: Response) => {

@@ -2,7 +2,7 @@ services:
   - type: web
     name: skillbridge-server
     runtime: node
-    plan: starter
+    plan: free
     region: oregon
     rootDir: server
     buildCommand: npm install && npm run build
@@ -14,7 +14,7 @@ services:
       - key: PORT
         value: 10000
       - key: CLIENT_URL
-        value: https://skillbridge.vercel.app
+        value: "*"
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY

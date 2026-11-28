@@ -2,11 +2,11 @@
 
 > **Bridging the career gap through verified skills, hands-on evidence, and supportive returnship pathways.**
 
-[![Live on Vercel](https://img.shields.io/badge/Vercel-Live%20Deployment-black?style=for-the-badge&logo=vercel)](https://racing-zephyr-2am17hu.tmp.now)
+[![Live on Vercel](https://img.shields.io/badge/Vercel-Live%20Deployment-black?style=for-the-badge&logo=vercel)](https://fast-zephyr-oqgs2et.tmp.now)
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Shreya-Dahale/skillbridge_final)
 
-- 🌐 **Live Vercel Application**: [https://racing-zephyr-2am17hu.tmp.now](https://racing-zephyr-2am17hu.tmp.now)
-- 🔑 **Claim to Permanent Vercel Account**: [Claim Deployment Link](https://vercel.com/claim-deployment?code=a6302ee3-77ed-4d18-96d4-1a6cc62abf9c)
+- 🌐 **Live Vercel Application**: [https://fast-zephyr-oqgs2et.tmp.now](https://fast-zephyr-oqgs2et.tmp.now)
+- 🔑 **Claim to Permanent Vercel Account**: [Claim Deployment Link](https://vercel.com/claim-deployment?code=e070f3c0-085a-49ec-9d26-6f3a6d6b4bea)
 - 🚀 **1-Click Render Deploy**: [Deploy to Render Blueprint](https://render.com/deploy?repo=https://github.com/Shreya-Dahale/skillbridge_final)
 - 🗄️ **Supabase SQL Schema**: [`supabase/schema.sql`](./supabase/schema.sql)
 

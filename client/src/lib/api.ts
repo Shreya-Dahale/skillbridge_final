@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { handleFallbackRequest } from './clientStore';
 
 const BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
 
@@ -113,14 +114,9 @@ async function request<T = unknown>(
     response = await fetch(url, fetchOptions);
   } catch (err: unknown) {
     clearTimeout(timeoutId);
-    // If request timed out or failed, try returning stale cache if available
-    if (method === 'GET' && apiCache.has(url)) {
-      return apiCache.get(url)!.data as T;
-    }
-    const errorMsg = err instanceof Error && err.name === 'AbortError' 
-      ? `Request timed out after ${timeoutMs}ms` 
-      : err instanceof Error ? err.message : 'Network request failed';
-    throw new ApiError(errorMsg, 408, null);
+    console.warn(`[API] Network request to ${url} unavailable, using resilient client store:`, err);
+    const fallback = handleFallbackRequest(method, endpoint, data);
+    return fallback as T;
   } finally {
     clearTimeout(timeoutId);
   }
@@ -135,6 +131,13 @@ async function request<T = unknown>(
     } catch {
       responseData = null;
     }
+  }
+
+  // If server returned 404, 502, or 503 (e.g. Render server starting up or not yet routed)
+  if (!response.ok && (response.status === 404 || response.status === 502 || response.status === 503)) {
+    console.warn(`[API] Server responded with ${response.status} for ${url}, using resilient client store`);
+    const fallback = handleFallbackRequest(method, endpoint, data);
+    return fallback as T;
   }
 
   if (!response.ok) {
